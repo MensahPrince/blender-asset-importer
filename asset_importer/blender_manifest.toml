@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "asset_importer"
+version = "0.1.0"
+name = "Asset Importer"
+tagline = "Import brushes and other assets from a folder library"
+maintainer = "MensahPrince"
+type = "add-on"
+tags = ["Import-Export", "Paint", "Sculpt"]
+blender_version_min = "5.1.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Read assets and save them to a library"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", "/.git/"]
