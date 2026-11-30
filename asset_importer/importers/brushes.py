@@ -16,7 +16,7 @@ from .base import ADDED, EXISTS, FAILED, AssetEntry, Importer, Progress, Result
 _IMAGE_SUFFIXES = {".png", ".tif", ".tiff", ".jpg", ".jpeg", ".exr", ".psd"}
 _ALPHA_SUFFIX = "_height"
 _WORKER = Path(__file__).with_name("brush_worker.py")
-_OUTPUT_FOLDER = "Asset Importer"
+_OUTPUT_SUFFIX = ".brushes.blend"
 _TAG = "@ASSET_IMPORTER@"  # Keep in sync with brush_worker.py.
 
 
@@ -40,10 +40,12 @@ def _catalog(entry: AssetEntry) -> str:
 
 
 def _target(entry: AssetEntry, library: Path) -> Path:
-    """One file per category, in a folder per pack."""
+    """One file per category, directly in the asset folder."""
+    # The pack keeps equally named categories of different packs apart, and the
+    # suffix keeps us from replacing files that are not ours.
     pack = quote(f"{entry.path.parent.name} - {entry.path.stem}", safe=" []+(),&'")
     category = quote(entry.category or "Uncategorized", safe=" []+(),&'")
-    return library / _OUTPUT_FOLDER / pack / f"{category}.blend"
+    return library / f"{pack} - {category}{_OUTPUT_SUFFIX}"
 
 
 def _brush_names(blend: Path) -> list[str]:
@@ -110,7 +112,7 @@ class BrushImporter(Importer):
     def discover(self, root: Path) -> list[AssetEntry]:
         entries = []
         for blend in sorted(root.rglob("*.blend")):
-            if _OUTPUT_FOLDER in blend.relative_to(root).parts:  # Our own output.
+            if blend.name.endswith(_OUTPUT_SUFFIX):  # Our own output.
                 continue
             try:
                 names = _brush_names(blend)
@@ -165,12 +167,13 @@ class BrushImporter(Importer):
         }
         try:
             count = len(todo)
-            yield Progress(0.0, f"{target.stem}: opening")
+            label = entries[0].category or "Uncategorized"
+            yield Progress(0.0, f"{label}: opening")
             for message in _run_worker(job):
                 if message is None:
                     yield None
                 elif "progress" in message:
-                    text = f"{target.stem}: {message['text']}"
+                    text = f"{label}: {message['text']}"
                     yield Progress(message["progress"] * count, text)
                 else:
                     status = FAILED if message["error"] else ADDED

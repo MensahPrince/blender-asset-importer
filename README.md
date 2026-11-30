@@ -9,7 +9,7 @@ Blender 5.1+ extension for importing assets from a folder library, starting with
 Each asset type is a module in `asset_importer/importers/`, implementing `discover()` and `import_assets()`.
 
 Brushes are packed with their textures into one file per category, at
-`<asset folder>/Asset Importer/<pack>/<category>.blend`. The asset folder is set in
+`<asset folder>/<pack> - <category>.brushes.blend`. The asset folder is set in
 Preferences > Add-ons > Asset Importer, and defaults to Blender's User Library. Files are
 verified before being moved there. The source is never modified and not needed afterwards.
 

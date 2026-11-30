@@ -108,14 +108,21 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # No asset folder set: goes to Blender's default one.
     user_library.path = str(default)
+    default.mkdir()
+    foreign = default.parent / "foreign"  # The user's own file, kept as is.
+    foreign.write_text("mine")
+    shutil.copy(foreign, default / "Wood.blend")
     count = len(libraries)
     ops.scan()
     assert [i.name for i in state.items] == ["Bark_01", "Bark_02"]  # No "Draw".
     before = snapshot()
     import_()
     assert snapshot() == before
+    assert (default / "Wood.blend").read_text() == "mine"
+    (default / "Wood.blend").unlink()
     files, infos = check(default)
-    assert [f.name for f in files] == ["Wood.blend"]
+    assert [f.name for f in files] == ["pack - pack - Wood.brushes.blend"]
+    assert not [p for p in default.iterdir() if p.is_dir()]  # No subfolders.
     assert {i[1:] for i in infos.values()} == {good} and len(infos) == 2
     assert len(libraries) == count
 
@@ -148,6 +155,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / "Textures/Alphas/Wood/bark_02_height.png").unlink()
     ops.import_selected()
     assert set(check(out)[1]) == {"Bark_01", "Bark_02"}
+
+    # Even when the asset folder is the pack folder, next to icons and alphas.
+    shutil.copy(files[0], root)
+    ops.scan()
+    assert len(state.items) == 2, [i.path for i in state.items]
 
     # Our own output is never picked up as a source.
     prefs.library_path = tmp
