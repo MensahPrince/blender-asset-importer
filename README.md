@@ -14,3 +14,7 @@ Preferences > Add-ons > Asset Importer, and defaults to Blender's User Library. 
 verified before being moved there. The source is never modified and not needed afterwards.
 
 To test against a real pack: `PACK=/path/to/pack scripts/check.sh`.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
