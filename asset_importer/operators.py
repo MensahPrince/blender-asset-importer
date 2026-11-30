@@ -6,6 +6,7 @@ import bpy
 from . import jobs
 from .importers import IMPORTERS
 from .importers.base import FAILED, AssetEntry
+from .library import is_registered, is_safe_to_change
 from .preferences import get_preferences
 
 
@@ -41,6 +42,8 @@ class ASSETIMPORTER_OT_scan(bpy.types.Operator):
             item.path = str(entry.path)
             item.category = entry.category
             item.preview = str(entry.preview or "")
+            item.pack = entry.pack
+            item.low_precision = entry.low_precision
         self.report({"INFO"}, f"Found {len(entries)} asset(s)")
         return {"FINISHED"}
 
@@ -62,13 +65,21 @@ class ASSETIMPORTER_OT_import_selected(bpy.types.Operator):
         # Snapshot first: loading may invalidate references to the items.
         entries = [
             AssetEntry(
-                i.name, Path(i.path), i.category, Path(i.preview) if i.preview else None
+                i.name,
+                Path(i.path),
+                i.category,
+                Path(i.preview) if i.preview else None,
+                i.pack,
             )
             for i in state.items
             if i.selected
         ]
         library = get_preferences(context).output_directory()
-        job = jobs.ImportJob(importer, entries, library, state.overwrite)
+        if not is_registered(library) and not is_safe_to_change():
+            self.report({"ERROR"}, "Switch to Object Mode for the first import")
+            return {"CANCELLED"}
+        options = {"preset": state.preset, "mid_grey": state.mid_grey}
+        job = jobs.ImportJob(importer, entries, library, state.overwrite, options)
         if not bpy.app.background:
             jobs.start(job)
             return {"FINISHED"}

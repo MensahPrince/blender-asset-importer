@@ -12,6 +12,8 @@ class ASSETIMPORTER_UL_items(bpy.types.UIList):
         row.label(text=item.name)
         if item.category:
             row.label(text=item.category)
+        if item.low_precision:
+            row.label(text="", icon="INFO")
 
 
 class ASSETIMPORTER_PT_main(bpy.types.Panel):
@@ -36,6 +38,12 @@ class ASSETIMPORTER_PT_main(bpy.types.Panel):
         row = col.row(align=True)
         row.operator("asset_importer.select", text="All").value = True
         row.operator("asset_importer.select", text="None").value = False
+        if state.asset_type == "IMAGE":
+            col.row().prop(state, "preset", expand=True)
+            col.prop(state, "mid_grey")
+            low = sum(i.low_precision and i.selected for i in state.items)
+            if low:
+                col.label(text=f"{low} are 8-bit: may show steps", icon="INFO")
         col.prop(state, "overwrite")
 
         if job:
@@ -53,6 +61,8 @@ class ASSETIMPORTER_PT_main(bpy.types.Panel):
         for status, label in ((ADDED, "added"), (EXISTS, "already in library")):
             if job.counts[status]:
                 layout.label(text=f"{job.counts[status]} {label}", icon="CHECKMARK")
+        if job.counts[ADDED]:
+            layout.label(text="Not listed? Refresh the asset shelf", icon="INFO")
         if job.counts[FAILED]:
             layout.label(text=f"{job.counts[FAILED]} failed", icon="ERROR")
             layout.label(text=job.first_error)

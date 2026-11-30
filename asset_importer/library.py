@@ -25,12 +25,30 @@ def default_directory() -> Path:
     return Path.home() / "Documents" / "Blender" / "Assets"
 
 
+def is_safe_to_change() -> bool:
+    """Whether asset libraries can be added or refreshed.
+
+    Blender 5.1 can crash when that happens while an asset shelf is loading, and
+    shelves are shown in the sculpt and paint modes.
+    """
+    return all(ob.mode == "OBJECT" for ob in bpy.data.objects)
+
+
+def is_registered(directory: Path) -> bool:
+    return any(
+        library.path
+        and Path(bpy.path.abspath(library.path)).resolve() == directory.resolve()
+        for library in bpy.context.preferences.filepaths.asset_libraries
+    )
+
+
 def ensure_registered(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
+    if is_registered(directory):
+        return
+    if not is_safe_to_change():
+        raise RuntimeError("Switch to Object Mode for the first import")
     libraries = bpy.context.preferences.filepaths.asset_libraries
-    for library in libraries:
-        if library.path and Path(bpy.path.abspath(library.path)).resolve() == directory.resolve():
-            return
     libraries.new(name=LIBRARY_NAME, directory=str(directory))
 
 

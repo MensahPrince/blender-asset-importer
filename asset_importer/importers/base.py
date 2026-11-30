@@ -12,6 +12,8 @@ class AssetEntry:
     path: Path  # File that contains the asset.
     category: str = ""
     preview: Path | None = None
+    pack: str = ""
+    low_precision: bool = False
 
 
 @dataclass(frozen=True)
@@ -38,7 +40,7 @@ class Importer(ABC):
 
     @abstractmethod
     def import_assets(
-        self, entries: list[AssetEntry], library: Path, overwrite: bool
+        self, entries: list[AssetEntry], library: Path, overwrite: bool, options: dict
     ) -> Iterator[Result | Progress | None]:
         """Save assets into an asset library, yielding one Result per entry.
 

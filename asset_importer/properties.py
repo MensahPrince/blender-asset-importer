@@ -18,6 +18,8 @@ class ASSETIMPORTER_Item(bpy.types.PropertyGroup):
     path: bpy.props.StringProperty()
     category: bpy.props.StringProperty()
     preview: bpy.props.StringProperty()
+    pack: bpy.props.StringProperty()
+    low_precision: bpy.props.BoolProperty()
     selected: bpy.props.BoolProperty(name="Import", default=True)
 
 
@@ -27,6 +29,18 @@ class ASSETIMPORTER_State(bpy.types.PropertyGroup):
     )
     items: bpy.props.CollectionProperty(type=ASSETIMPORTER_Item)
     active_index: bpy.props.IntProperty()
+    preset: bpy.props.EnumProperty(
+        name="Preset",
+        items=(
+            ("STAMP", "Stamp", "Drag to place and size the image once"),
+            ("STROKE", "Stroke", "Repeat the image along the stroke"),
+        ),
+    )
+    mid_grey: bpy.props.BoolProperty(
+        name="Mid-Grey Is Flat",
+        description="For height maps: lighter than mid-grey raises, darker lowers. "
+        "Otherwise black is flat and white raises",
+    )
     overwrite: bpy.props.BoolProperty(
         name="Replace Existing",
         description="Re-import assets already in the library, discarding edits to them",

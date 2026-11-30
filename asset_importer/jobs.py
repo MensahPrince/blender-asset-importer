@@ -6,7 +6,7 @@ from pathlib import Path
 import bpy
 
 from .importers.base import ADDED, EXISTS, FAILED, Progress, Result
-from .library import ensure_registered
+from .library import ensure_registered, is_safe_to_change
 
 _INTERVAL = 0.1
 # Upper bound per step, so many instant results do not block the interface.
@@ -14,7 +14,7 @@ _MAX_EVENTS = 200
 
 
 class ImportJob:
-    def __init__(self, importer, entries, library: Path, overwrite: bool):
+    def __init__(self, importer, entries, library: Path, overwrite: bool, options: dict):
         self.total = len(entries)
         self.counts = Counter()
         self.first_error = ""
@@ -22,12 +22,12 @@ class ImportJob:
         self.cancelled = False
         self.finished = False
         self._partial = 0.0
-        self._steps = self._run(importer, entries, library, overwrite)
+        self._steps = self._run(importer, entries, library, overwrite, options)
 
     @staticmethod
-    def _run(importer, entries, library, overwrite):
+    def _run(importer, entries, library, overwrite, options):
         ensure_registered(library)
-        yield from importer.import_assets(entries, library, overwrite)
+        yield from importer.import_assets(entries, library, overwrite, options)
 
     @property
     def factor(self) -> float:
@@ -133,6 +133,8 @@ def _areas():
 
 
 def refresh_library() -> None:
+    if not is_safe_to_change():
+        return
     for window, area in _areas():
         with bpy.context.temp_override(window=window, area=area):
             if bpy.ops.asset.library_refresh.poll():
